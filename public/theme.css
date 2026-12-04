@@ -1,0 +1,399 @@
+/* Musée 2046, arcade theme. Shared by the museum and the Cyber Escape Challenge.
+   IDEA the museum as a retro video game: rooms are levels, pieces are collectible items, the escape game is the boss level
+   COLOUR arcade screen #120d22, white text; one glowing colour per room: coral, violet, green, gold, pink; cyan for focus
+   TYPE heavy monospace in capitals for titles and numbers (arcade lettering), system sans for reading text
+   SHAPE pixel borders (square corners cut out), hard drop shadows, scanlines
+   MOTION entrance, rise on scroll, pixel trophy that bobs, blinking cursor, timeline dots that pop then flicker (memories fading)
+   Loaded last. High contrast mode switches this file off (black on white, no decoration).
+   Every animation stops with "Réduire les animations" (html.still) or the system reduced-motion setting. */
+
+html:root {
+  --bg: #120d22; --ink: #f5f1ff; --muted: #b3a9cf; --wall: #1d1636; --panel: #1d1636; --panel-2: #2a2149; --soft: rgba(245,241,255,.16);
+  --blue: #9b6bff; --red: #ff5e5b;
+  --coral: #ff5e5b; --violet: #9b6bff; --green: #3ddc84; --sun: #ffd23f; --pink: #ff6ec7; --cyan: #3df2ff;
+  --display: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: var(--display);
+  --cond: var(--display);
+  --spring: cubic-bezier(.3, 1.6, .5, 1);
+  --px: 4px;
+}
+
+/* Room colours: --c is the room, --on the text that reads on it */
+[data-room="sante"], [data-room="1"] { --c: var(--coral); --on: #120d22; }
+[data-room="cosmos"], [data-room="2"] { --c: var(--violet); --on: #120d22; }
+[data-room="planete"], [data-room="3"] { --c: var(--green); --on: #120d22; }
+[data-room="savoir"], [data-room="final"] { --c: var(--sun); --on: #120d22; }
+[data-room="ensemble"] { --c: var(--pink); --on: #120d22; }
+
+/* Pixel border: four hard shadows leave the corners empty, like a sprite */
+html .btn, html .piece, html .room-tile, html .room-row, html .tour-cards a, html .tour-list a, html .expo, html .pager a,
+html .filters, html .a11y fieldset, html .timeline, html .figures > div, html .alert, html .object-art, html .note,
+html .plan-wrap, html .wall, html .vault, html .machine, html .lesson, html .ticket, html .vitrine, html .incident {
+  --bc: var(--soft);
+  border: 0 !important; border-radius: 0 !important;
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--bc), 0 var(--px) 0 0 var(--bc), calc(-1 * var(--px)) 0 0 0 var(--bc), var(--px) 0 0 0 var(--bc);
+}
+
+html body { background-color: var(--bg); color: var(--ink); font-family: var(--sans);
+  background-image: radial-gradient(rgba(155,107,255,.16) 1px, transparent 1.5px); background-size: 22px 22px; }
+/* CRT scanlines over everything, never blocking clicks */
+html body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.16) 2px 3px); }
+/* Museum titles in normal capitals and lowercase, easier to read; the game (boss level) keeps arcade capitals */
+html h1, html h2, html h3 { font-family: var(--display); font-weight: 800; letter-spacing: -.02em; }
+html body:has(.hud) :is(h1, h2, h3) { text-transform: uppercase; letter-spacing: -.01em; }
+html h1 { font-size: clamp(34px, 5.6vw, 74px); line-height: 1.02; max-width: 16ch; text-shadow: 4px 4px 0 var(--violet), 8px 8px 0 rgba(0,0,0,.5); }
+html h2 { font-size: clamp(24px, 3.2vw, 38px); line-height: 1.05; text-shadow: 3px 3px 0 rgba(0,0,0,.55); }
+html a { color: var(--ink); text-decoration-color: var(--cyan); text-decoration-thickness: 2px; }
+html :focus-visible { outline: 3px solid var(--cyan); outline-offset: 6px; border-radius: 0; }
+html ::selection { background: var(--sun); color: #120d22; }
+html code { background: var(--panel-2); color: var(--sun); border-radius: 0; }
+
+/* ---------- Chrome: a game menu ---------- */
+html .site-nav { position: sticky; top: 0; z-index: 15; background: rgba(18,13,34,.94); border-bottom: var(--px) solid var(--violet); padding-top: 12px; padding-bottom: 12px; }
+html .brand { font-family: var(--display); font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: .04em; color: var(--sun); text-shadow: 2px 2px 0 var(--coral); }
+html .brand-mark { width: 24px; height: 24px; border: 0; border-radius: 0; box-shadow: none;
+  background: conic-gradient(var(--coral) 0 25%, var(--sun) 0 50%, var(--green) 0 75%, var(--violet) 0); }
+html .site-nav nav { gap: 4px; }
+html .site-nav nav a { font-family: var(--display); font-size: 14px; font-weight: 700; text-transform: uppercase; padding: 8px 12px; border: 0; color: var(--muted); }
+html .site-nav nav a:hover { color: var(--ink); background: var(--panel-2); }
+html .site-nav nav a[aria-current] { color: var(--sun); border: 0; background: transparent; }
+html .site-nav nav a[aria-current]::before { content: "▶ "; color: var(--sun); }
+html .nav-a11y { color: var(--cyan) !important; }
+html .easy-read { --bc: var(--sun); font: 800 14px var(--display); text-transform: uppercase; letter-spacing: .03em; color: #120d22; background: var(--sun); border: 0;
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--bc), 0 var(--px) 0 0 var(--bc), calc(-1 * var(--px)) 0 0 0 var(--bc), var(--px) 0 0 0 var(--bc), 6px 6px 0 var(--coral); }
+html .easy-read:hover { background: #ffe27a; }
+html .easy-read:active { transform: translate(3px, 3px); }
+html .easy-read .easy-icon { font: 800 16px Georgia, serif; text-transform: none; }
+html body:has(.hud) .site-nav { position: static; } /* the game's mission bar is the sticky one */
+html .site-foot { background: #0b0816; color: var(--muted); border-top: var(--px) solid var(--violet); margin-top: 56px; padding-top: 28px; padding-bottom: 28px; font-family: var(--display); font-size: 13px; }
+
+/* ---------- Buttons and inputs ---------- */
+html .btn { --bc: var(--ink); font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 15px;
+  background: var(--panel); color: var(--ink); padding: 14px 22px; margin: var(--px);
+  transition: transform .08s steps(2), box-shadow .08s steps(2); }
+html .btn:hover { background: var(--panel-2); transform: translate(-2px, -2px);
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--bc), 0 var(--px) 0 0 var(--bc), calc(-1 * var(--px)) 0 0 0 var(--bc), var(--px) 0 0 0 var(--bc), 6px 8px 0 0 #000; }
+html .btn:active { transform: translate(2px, 2px); }
+html .btn-primary { --bc: #fff3b0; background: var(--sun); color: #120d22; }
+html .btn-primary::before { content: "▶ "; }
+html .btn-primary:hover { background: #ffe066; }
+html .btn[aria-pressed="true"] { --bc: var(--cyan); outline: 0; color: var(--cyan); }
+html input, html textarea, html .filters select { border-radius: 0; border: 3px solid var(--ink); background: #0b0816; color: var(--ink); font-family: var(--display); }
+html input:focus, html textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(61,242,255,.25); }
+html .opt input, html .a11y input { accent-color: var(--sun); }
+
+/* ---------- Museum: home ---------- */
+.kicker { display: inline-block; margin: 0 0 22px; font: 800 14px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--green); }
+.kicker::before { content: "JOUEUR 1 · "; color: var(--sun); }
+.kicker::after { content: "_"; margin-left: 2px; }
+html .home-head { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); align-items: center; }
+.hl { color: var(--sun); }
+.hero-art svg { width: 100%; height: auto; display: block; overflow: visible; shape-rendering: crispEdges; }
+.hero-art .sprite { transform-box: fill-box; transform-origin: center; }
+.spark { fill: var(--cyan); }
+.spark-2 { fill: var(--pink); } .spark-3 { fill: var(--green); } .spark-4 { fill: var(--coral); }
+
+html .figures { grid-template-columns: repeat(4, 1fr); gap: 22px; border: 0; margin: 44px var(--px) 0; }
+html .figures > div { --bc: var(--c, var(--violet)); background: var(--panel); padding: 18px 20px; }
+html .figures > div:nth-child(1) { --c: var(--coral); } html .figures > div:nth-child(2) { --c: var(--green); }
+html .figures > div:nth-child(3) { --c: var(--violet); } html .figures > div:nth-child(4) { --c: var(--sun); }
+html .figures dt { color: var(--c); font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .06em; }
+html .figures dd { font: 800 clamp(38px, 4.6vw, 58px)/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 8px; }
+html .figures dd::after { content: ""; display: block; height: 10px; margin-top: 12px; background: repeating-linear-gradient(90deg, var(--c) 0 12px, transparent 12px 16px); }
+
+.ticker { margin: 44px calc(50% - 50vw) 0; background: var(--sun); color: #120d22; overflow: hidden; padding: 12px 0; border-top: var(--px) solid #000; border-bottom: var(--px) solid #000; }
+.ticker-track { display: flex; width: max-content; gap: 34px; }
+.ticker span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font: 700 15px var(--display); text-transform: uppercase; }
+.ticker span::before { content: ""; width: 10px; height: 10px; background: var(--c); box-shadow: 0 0 0 2px #120d22; }
+.ticker b { color: #120d22; }
+
+html .band-timeline { margin-left: var(--px); margin-right: var(--px); }
+html .timeline { --bc: var(--violet); background: #0b0816; }
+html .timeline .axis, html .timeline .tick { stroke: var(--ink); }
+html .timeline .tick-label { fill: var(--muted); font-family: var(--display); }
+html .timeline .fade-line { stroke: rgba(155,107,255,.22); stroke-width: 3; }
+html .timeline .today { stroke: var(--red); stroke-width: 3; }
+html .timeline .today-label { fill: var(--red); font-family: var(--display); }
+html .timeline .zone-label { fill: var(--violet); font-family: var(--display); font-style: normal; }
+html .timeline .dot { stroke: #0b0816; stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+html .timeline .dot-sante { fill: var(--coral); } html .timeline .dot-cosmos { fill: var(--violet); } html .timeline .dot-planete { fill: var(--green); }
+html .timeline .dot-savoir { fill: var(--sun); } html .timeline .dot-ensemble { fill: var(--pink); }
+html .timeline .dot-fiction { fill: #0b0816; stroke-width: 2.5; stroke-dasharray: 3 2; }
+html .timeline .dot-fiction.dot-sante { stroke: var(--coral); } html .timeline .dot-fiction.dot-cosmos { stroke: var(--violet); } html .timeline .dot-fiction.dot-planete { stroke: var(--green); }
+html .timeline .dot-fiction.dot-savoir { stroke: var(--sun); } html .timeline .dot-fiction.dot-ensemble { stroke: var(--pink); }
+html .timeline a:focus .dot { stroke: var(--cyan); }
+html .legend { color: var(--muted); }
+html .lg-real { background: var(--coral); border-color: var(--coral); }
+html .lg-fiction { border-color: var(--violet); background: transparent; }
+
+html .sec-head { border-top: 0; padding-top: 0; margin-top: 84px; }
+html .sec-head a { font: 700 14px var(--display); text-transform: uppercase; color: var(--cyan); text-decoration: none; }
+html .sec-head a::after { content: " ▶"; }
+
+/* rooms = level select */
+html .rooms-grid { border: 0; gap: 22px; counter-reset: level; margin: 0 var(--px); }
+html .rooms-grid > li { border: 0 !important; counter-increment: level; }
+html .room-tile { --bc: var(--c); background: var(--panel); color: var(--ink); padding: 22px 18px; min-height: 230px; transition: transform .1s steps(2), background .1s; }
+html .room-tile::before { content: "NIVEAU 0" counter(level); font: 800 12px var(--display); color: var(--c); letter-spacing: .08em; }
+html .room-tile:hover { background: var(--c); color: var(--on); transform: translate(-3px, -3px);
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--bc), 0 var(--px) 0 0 var(--bc), calc(-1 * var(--px)) 0 0 0 var(--bc), var(--px) 0 0 0 var(--bc), 8px 10px 0 0 #000; }
+html .room-tile:hover::before { color: var(--on); }
+html .room-tile .ico { color: var(--c); margin-top: 12px; }
+html .room-tile:hover .ico { color: var(--on); }
+html .room-tile .room-name { font-family: var(--display); font-size: 18px; margin-top: auto; }
+html .room-tile .room-count { color: inherit; opacity: .8; font-family: var(--display); font-size: 13px; }
+
+html .two-col { gap: 56px; }
+html .tour-list li { margin: 0 var(--px) 18px; }
+html .tour-list a { background: var(--panel); padding: 16px 20px; transition: transform .1s steps(2); }
+html .tour-list a:hover { transform: translateX(6px); --bc: var(--sun); }
+html .tour-list a strong { font-family: var(--display); font-size: 17px; }
+html .tour-list a span { color: var(--muted); }
+html .expo { background: var(--panel); padding: 18px 20px; margin: var(--px) var(--px) 22px; }
+html .expo-kind { color: var(--green); font: 700 12px var(--display); text-transform: uppercase; }
+html .expo-temp { --bc: var(--violet); }
+html .expo-temp .expo-kind { color: var(--violet); }
+html .expo-title { font-family: var(--display); }
+html .expo-title a { text-decoration-color: var(--sun); text-decoration-thickness: 3px; }
+
+/* the escape game, announced as the boss level */
+html .alert { --bc: var(--red); background: #2a0f1c; padding: clamp(22px, 4vw, 40px); margin: 64px var(--px) 0; position: relative; }
+html .alert::before { content: "⚠ NIVEAU BOSS"; display: block; grid-column: 1 / -1; font: 800 13px var(--display); color: var(--red); letter-spacing: .1em; }
+html .alert h2 { color: var(--ink); text-shadow: 3px 3px 0 var(--red); }
+html .alert p { color: #f0d6dd; }
+html .alert .btn-primary { --bc: #ffb3b1; background: var(--red); color: #120d22; }
+
+/* ---------- Museum: pieces = collectible items ---------- */
+html .pieces { gap: 22px; margin-left: var(--px); margin-right: var(--px); }
+html .piece { --bc: var(--c); background: var(--panel); transition: transform .1s steps(2), background .1s; }
+html .piece:hover { background: var(--c); color: var(--on); transform: translate(-3px, -3px);
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--bc), 0 var(--px) 0 0 var(--bc), calc(-1 * var(--px)) 0 0 0 var(--bc), var(--px) 0 0 0 var(--bc), 8px 10px 0 0 #000; }
+html .piece-year { font-family: var(--display); font-weight: 800; color: var(--c); }
+html .piece:hover .piece-year, html .piece:hover .piece-who { color: inherit; }
+html .piece-who { color: var(--muted); }
+html .tag { border-radius: 0; border: 0; background: var(--ink); color: #120d22; padding: 3px 8px; font: 800 11px var(--display); text-transform: uppercase; }
+html .tag-fiction { background: transparent; color: var(--cyan); box-shadow: inset 0 0 0 2px var(--cyan); }
+html .tag-fiction::before { content: "★ "; }
+html .piece:hover .tag { background: #120d22; color: var(--c); box-shadow: none; }
+html .years .future .piece { background: #0b0816; }
+
+html .rooms-list { border-top: 0; display: grid; gap: 22px; margin-left: var(--px); margin-right: var(--px); }
+html .room-row { --bc: var(--c); background: var(--panel); padding: 18px; transition: transform .1s steps(2); }
+html .room-row:hover { transform: translateX(6px); }
+html .room-row .ico { background: var(--c); color: var(--on); padding: 8px; width: 72px; height: 80px; }
+html .room-row .room-name, html .tour-name { font-family: var(--display); }
+html .room-intro, html .room-count { color: var(--muted); }
+html .room-head .ico-xl { background: var(--c); color: var(--on); padding: 14px; }
+
+html .object { margin-left: var(--px); }
+html .object-art { --bc: var(--c); background: var(--c); color: var(--on); position: relative; overflow: hidden; }
+html .object-art .ico { color: var(--on); }
+html .object-art.is-fiction { background: repeating-linear-gradient(135deg, #0b0816 0 12px, var(--panel-2) 12px 24px); color: var(--ink); }
+html .object-art.is-fiction .ico, html .object-art.is-fiction .object-year { color: var(--c); }
+html .object-year { font-family: var(--display); font-weight: 800; text-shadow: 4px 4px 0 rgba(0,0,0,.35); }
+html .object-inv { color: inherit; opacity: .8; }
+html .object-who { color: var(--muted); }
+html .note { --bc: var(--cyan); background: #0b2a33; color: var(--ink); padding: 14px 18px; margin: 18px var(--px); }
+html .pager { margin-left: var(--px); margin-right: var(--px); gap: 22px; }
+html .pager a { background: var(--panel); transition: transform .1s steps(2); }
+html .pager a:hover { background: var(--panel-2); transform: translateY(-3px); --bc: var(--sun); }
+html .pager a span { color: var(--muted); font-family: var(--display); text-transform: uppercase; }
+
+html .tour-cards { gap: 22px; margin: 28px var(--px) 0; }
+html .tour-cards a { --bc: var(--violet); background: var(--panel); transition: transform .1s steps(2); }
+html .tour-cards a:hover { transform: translate(-3px, -3px); --bc: var(--sun); }
+html .tour-for { color: var(--green); }
+html .tour-steps span { border: 0; background: var(--c); color: var(--on); padding: 3px 8px; font-weight: 800; }
+html .tour-progress-label { font-family: var(--display); text-transform: uppercase; color: var(--green); }
+html .tour-progress { gap: 4px; }
+html .tour-progress span { border: 0; border-radius: 0; background: var(--panel-2); height: 14px; }
+html .tour-progress span.on { background: var(--green); }
+
+html .filters { --bc: var(--violet); background: var(--panel); padding: 16px 20px; margin-left: var(--px); margin-right: var(--px); }
+html .filters label, html .filter-count { font-family: var(--display); text-transform: uppercase; font-size: 13px; }
+html .years > li { border-bottom: 2px dashed var(--soft); }
+html .years .y { font-family: var(--display); font-weight: 800; color: var(--sun); }
+html .years .future .y { color: var(--violet); }
+html .today-row { border: 0 !important; background: var(--red); color: #120d22; box-shadow: 6px 6px 0 #000; }
+html .today-row .y { color: #120d22; }
+
+html .a11y { gap: 28px; margin-left: var(--px); }
+html .a11y fieldset { --bc: var(--violet); background: var(--panel); padding: 18px 22px 20px; }
+html .a11y legend { font: 800 13px var(--display); text-transform: uppercase; color: var(--sun); background: #120d22; padding: 4px 10px; }
+html .list li::marker { content: "▶ "; color: var(--sun); }
+
+/* ---------- Cyber Escape Challenge ---------- */
+html .hud { background: #0b0816; border-bottom: var(--px) solid var(--violet); font-family: var(--display); }
+html .hud-label { color: var(--muted); text-transform: uppercase; font-size: 12px; }
+html .hud-item strong { color: var(--sun); }
+html .hud-progress { gap: 4px; }
+html .hud-progress li { border-radius: 0; background: #2a2149; height: 12px; }
+html .hud-progress li.done[data-step="1"] { background: var(--coral); }
+html .hud-progress li.done[data-step="2"] { background: var(--violet); }
+html .hud-progress li.done[data-step="3"] { background: var(--green); }
+html .hud-progress li.done[data-step="final"] { background: var(--sun); }
+html .hud-btn { font-family: var(--display); text-transform: uppercase; font-size: 12px; border-radius: 0; border: 2px solid var(--muted); }
+html .hud-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+html .rules { color: var(--muted); }
+
+html .incident { --bc: var(--sun); background: #2a2149; }
+html .incident-paper { color: #111; box-shadow: 10px 10px 0 #000; }
+html .incident-paper dt { color: #5c5c58; }
+
+html .hub-head p { color: var(--muted); }
+html .plan-wrap { --bc: var(--violet); background: #0b0816; margin: var(--px); }
+html .hall, html .door { fill: #0b0816; }
+html .outer { stroke: var(--ink); }
+html .hall-label, html .entry { fill: var(--muted); font-family: var(--display); text-transform: uppercase; }
+html .hatch-bg { fill: #15102a; }
+html .hatch-line { stroke: #261e44; }
+html .plan-room > rect:first-child { stroke: var(--ink); fill: var(--panel); }
+html .r-num, html .r-title { fill: var(--ink); font-family: var(--display); }
+html .r-title { text-transform: uppercase; }
+html .r-year { fill: var(--muted); font-family: var(--display); }
+html .plinth { stroke: var(--muted); }
+html .plan-room[data-status="locked"] > rect:first-child { fill: url(#hatch); }
+html .plan-room[data-status="locked"] text { fill: #6d6490; }
+html .plan-room[data-status="open"] > rect:first-child { stroke: var(--c); stroke-width: 6; stroke-dasharray: 16 8; fill: var(--panel); }
+html .plan-room[data-status="open"]:hover > rect:first-child { fill: var(--panel-2); }
+html .plan-room[data-status="open"] .r-state { fill: var(--c); }
+html .plan-room[data-status="done"] > rect:first-child { fill: var(--c); stroke: var(--ink); }
+html .plan-room[data-status="done"] text { fill: var(--on); }
+html .plan-room[data-status="done"] .plinth { stroke: var(--on); }
+html .plan-room:focus-visible > rect:first-child { stroke: var(--cyan); }
+html .you circle { fill: var(--cyan); stroke: #0b0816; }
+html .you text { fill: var(--cyan); stroke: #0b0816; font-family: var(--display); }
+html .inventory h3 { color: var(--sun); }
+html #inventory li, html .frag-list li { border-radius: 0; border: 2px dashed #6d6490; color: #8c82ad; font-family: var(--display); }
+html #inventory li.got, html .frag-list li.got { background: var(--green); border: 2px solid var(--green); color: #120d22; }
+
+html #screen-1 { --c: var(--coral); } html #screen-2 { --c: var(--violet); } html #screen-3 { --c: var(--green); } html #screen-final { --c: var(--sun); }
+html .room > h2 { color: var(--c); }
+html .back { color: var(--cyan); font-family: var(--display); text-transform: uppercase; font-size: 13px; }
+html .wall { --bc: var(--c); background: var(--panel); margin: var(--px); }
+html .art { border: 3px solid #000; border-radius: 0; background: #f5f1ff; }
+html .cartel { background: #f5f1ff; color: #111; border-left: 0; border-radius: 0; box-shadow: inset 6px 0 0 var(--c), 6px 6px 0 #000; }
+html .cartel p { color: #111; }
+html .vitrine { --bc: var(--ink); background: var(--panel); margin: 24px var(--px); }
+html .vitrine-msg { color: var(--muted); }
+html .vitrine[data-state="denied"] { --bc: var(--red); }
+html .vitrine[data-state="open"] { --bc: var(--green); background: var(--green); color: #120d22; }
+html .vitrine[data-state="open"] .vitrine-msg { color: #120d22; }
+html .vitrine[data-state="open"] .btn { --bc: #120d22; }
+html .cipher { background: #0b0816; color: var(--green); border-left: 6px solid var(--c); border-radius: 0; }
+html .machine { --bc: var(--cyan); background: #0b0816; margin: var(--px) var(--px) 24px; }
+html .machine-note, html .machine label { color: var(--muted); }
+html .machine textarea, html .machine input { background: #15102a; color: var(--ink); border-color: #4a3f73; }
+html .m-out { color: var(--sun); }
+html .plaque { background: var(--panel); border-left: 6px solid var(--c); border-radius: 0; color: var(--ink); }
+html .redact { background: var(--red); color: var(--red); }
+html .hint { border-color: var(--soft); }
+html .hint summary { font-family: var(--display); text-transform: uppercase; font-size: 14px; }
+html .cost { color: var(--sun); font-family: var(--display); }
+html .hint p { color: var(--muted); }
+html .answer label, html .board-form label { font-family: var(--display); text-transform: uppercase; font-size: 13px; color: var(--green); }
+html .feedback.ok { color: var(--green); }
+html .feedback.ko { color: var(--red); }
+html .answer.solved input { border-color: var(--green); color: var(--green); }
+html .lesson { --bc: var(--violet); background: #1f1640; color: var(--ink); margin: 40px var(--px) 0; }
+html .lesson h3 { color: var(--violet); }
+html .lesson code { background: #120d22; color: var(--sun); }
+html .vault { --bc: var(--sun); background: #0b0816; margin: var(--px); }
+html .vault-label { font-family: var(--display); text-transform: uppercase; color: var(--sun); }
+html .vault .frag-list li.got { background: var(--sun); border-color: var(--sun); color: #120d22; }
+
+/* end of mission = LEVEL COMPLETE */
+html .ticket { --bc: var(--sun); background: #1f1640; color: var(--ink); margin: 30px var(--px) 0; }
+html .ticket-kicker { color: var(--green); font-family: var(--display); text-transform: uppercase; }
+html .ticket-kicker::before { content: "NIVEAU TERMINÉ · "; color: var(--sun); }
+html .rank { color: var(--sun); font-family: var(--display); text-transform: uppercase; }
+html .ticket-score strong { font-family: var(--display); color: var(--ink); text-shadow: 3px 3px 0 var(--violet); }
+html .ticket-stub { border-left: 3px dashed var(--soft); }
+html .ticket-stub dt { color: var(--muted); }
+html .badges li { border-radius: 0; background: var(--green); color: #120d22; font-family: var(--display); text-transform: uppercase; font-size: 12px; box-shadow: 3px 3px 0 #000; }
+html .board { border-top: var(--px) solid var(--violet); }
+html .board-sub { color: var(--muted); }
+html .board-list li { border-bottom: 2px dashed var(--soft); font-family: var(--display); }
+html .board-list li::before { color: var(--muted); }
+html .board-list li:first-child::before { color: var(--sun); }
+html .board-list li.me { background: #2a2149; }
+html .board-list .tm { color: var(--muted); }
+
+html .term-drawer { border-radius: 0; background: #050409; border: 3px solid var(--green); box-shadow: 10px 10px 0 #000; }
+html .term-head { background: #15102a; color: var(--green); }
+html .term-out .cmd { color: var(--cyan); }
+html .term-form { color: var(--green); }
+
+@media (max-width: 900px) {
+  html .home-head { grid-template-columns: minmax(0, 1fr); }
+  html .figures { grid-template-columns: 1fr 1fr; }
+  .hero-art { max-width: 300px; }
+}
+@media (max-width: 700px) {
+  html .site-nav { position: static; }
+  html .site-nav nav a { padding: 6px 8px; font-size: 13px; }
+  html .easy-read { width: 100%; justify-content: center; }
+}
+@media (max-width: 560px) {
+  html .home-head { gap: 8px; }
+  .hero-art { max-width: 200px; margin: 8px auto 0; }
+  html .room-tile { min-height: 180px; }
+  html .room-row .ico { width: 52px; height: 58px; }
+  html h1 { text-shadow: 3px 3px 0 var(--violet); }
+  html .figures { gap: 18px; }
+  html .ticket-stub { border-left: 0; border-top: 3px dashed var(--soft); }
+}
+
+/* ---------- Motion ---------- */
+@keyframes enter { from { opacity: 0; transform: translateY(16px); } }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@keyframes pop { from { transform: scale(0); opacity: 0; } }
+@keyframes flicker { 0%, 45%, 70%, 100% { opacity: 1; } 50% { opacity: .25; } 55% { opacity: .9; } 60% { opacity: .3; } }
+@keyframes draw { from { stroke-dashoffset: 400; } }
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes glitch { 0%, 100% { text-shadow: 4px 4px 0 var(--violet), 8px 8px 0 rgba(0,0,0,.5); }
+  33% { text-shadow: -4px 2px 0 var(--coral), 4px -2px 0 var(--cyan); } 66% { text-shadow: 4px -2px 0 var(--green), -4px 2px 0 var(--pink); } }
+@keyframes blink-text { 50% { opacity: .35; } }
+@keyframes march { to { stroke-dashoffset: -48; } }
+@keyframes slide-up { from { transform: translateY(30px); opacity: 0; } }
+@keyframes badge { from { transform: scale(.3); opacity: 0; } }
+@keyframes fill { from { background-size: 0 100%; } }
+@keyframes coin { 40% { transform: scale(1.2) rotate(-4deg); } }
+
+/* Content that rises into view (classes set by musee.js, only when motion is on) */
+html.motion .reveal { opacity: 0; transform: translateY(24px); transition: opacity .45s steps(5) var(--d, 0ms), transform .45s steps(5) var(--d, 0ms); }
+html.motion .reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) #view.enter { animation: enter .4s steps(6); }
+  html:not(.still) .kicker::after { animation: caret 1s steps(1) infinite; }
+  html:not(.still) .home-head h1 { animation: glitch .5s steps(3) .4s 1; }
+  html:not(.still) .home-head h1:hover { animation: glitch .4s steps(3) 2; }
+  html:not(.still) .hero-art .sprite { animation: bob 2.4s steps(4) infinite; }
+  html:not(.still) .spark { animation: twinkle 1.6s steps(2) infinite; }
+  html:not(.still) .spark-2 { animation-delay: .4s; } html:not(.still) .spark-3 { animation-delay: .8s; } html:not(.still) .spark-4 { animation-delay: 1.2s; }
+  html:not(.still) .figures dd::after { animation: fill 1.2s steps(12) both; background-repeat: no-repeat; }
+  html:not(.still) .ticker-track { animation: ticker 70s linear infinite; }
+  html:not(.still) .ticker:hover .ticker-track { animation-play-state: paused; }
+  html:not(.still) .timeline:not([data-drawn]) .dot { animation: pop .4s var(--spring) var(--d, 0ms) both; }
+  html:not(.still) .timeline:not([data-drawn]) .dot-fiction { animation: pop .4s var(--spring) var(--d, 0ms) both, flicker 3.5s steps(1) 1.6s infinite; }
+  html:not(.still) .timeline[data-drawn] .dot-fiction { animation: flicker 3.5s steps(1) infinite; }
+  html:not(.still) .timeline .today { stroke-dasharray: 400; animation: draw 1s .3s steps(10) both; }
+  html:not(.still) .alert::before { animation: blink-text 1s steps(1) infinite; }
+  html:not(.still) .room-tile:hover .ico, html:not(.still) .piece:hover .piece-year { animation: coin .35s steps(4); }
+
+  /* game */
+  html:not(.still) .screen:not([hidden]) { animation: enter .35s steps(6); }
+  html:not(.still) .plan-room[data-status="open"] > rect:first-child { animation: march 1.2s steps(6) infinite; }
+  html:not(.still) .term-drawer:not([hidden]) { animation: slide-up .25s steps(5); }
+  html:not(.still) .badges li { animation: badge .4s var(--spring) both; }
+  html:not(.still) .badges li:nth-child(2) { animation-delay: .15s; }
+  html:not(.still) .badges li:nth-child(3) { animation-delay: .3s; }
+  html:not(.still) .badges li:nth-child(4) { animation-delay: .45s; }
+  html:not(.still) #inventory li.got { animation: coin .4s steps(4); }
+  html:not(.still) .hud-item.critical strong { animation: blink-text .6s steps(1) infinite; }
+}

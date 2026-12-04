@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyber Escape Challenge, Musée 2046</title>
+  <meta name="description" content="Mini-jeu d'évasion du Musée 2046 : le groupe OBLIVION a verrouillé trois vitrines. Restaurez-les avant minuit.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="/musee.css">
+  <link rel="stylesheet" href="/theme.css" id="theme">
+  <script src="/a11y-init.js"></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <!-- Navigation de l'application principale : à remplacer par celle de votre site -->
+  <header class="site-nav">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Musée 2046</a>
+    <nav aria-label="Navigation du musée">
+      <a href="/#/salles">Salles</a>
+      <a href="/#/visites">Visites guidées</a>
+      <a href="/#/frise">Frise 2006–2046</a>
+      <a href="/#/insolites">Insolites</a>
+      <a href="/cyber-escape/" aria-current="page">Cyber Escape Challenge</a>
+      <a href="/#/accessibilite" class="nav-a11y">Accessibilité</a>
+    </nav>
+    <button class="easy-read" id="easy-read" type="button" aria-pressed="false" title="Contraste élevé, texte plus grand et plus lisible. Plus de réglages dans Accessibilité."><span class="easy-icon" aria-hidden="true">Aa</span> Lecture facile <span class="easy-state"></span></button>
+  </header>
+
+  <!-- Barre de mission -->
+  <div class="hud" id="hud" hidden>
+    <div class="hud-item"><span class="hud-label">Minuit dans</span> <strong id="timer">30:00</strong></div>
+    <ol class="hud-progress" aria-label="Progression">
+      <li data-step="1"><span>Salle 1</span></li><li data-step="2"><span>Salle 2</span></li><li data-step="3"><span>Salle 3</span></li><li data-step="final"><span>Archives</span></li>
+    </ol>
+    <div class="hud-item hud-score"><span class="hud-label">Score</span> <strong id="score">1000</strong></div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="term-toggle" type="button" aria-expanded="false" aria-controls="terminal" title="Raccourci : T">Terminal</button>
+      <button class="hud-btn" id="mute" type="button" aria-pressed="false">Son activé</button>
+      <button class="hud-btn" id="reset" type="button">Recommencer</button>
+    </div>
+  </div>
+
+  <!-- Terminal du musée : commandes simulées côté serveur, liste blanche -->
+  <section class="term-drawer" id="terminal" hidden aria-label="Terminal du musée">
+    <div class="term-head"><span>poste-securite-02 ~ /musee/archives</span><button class="term-close" id="term-close" type="button" aria-label="Fermer le terminal">Fermer</button></div>
+    <div class="term-out" id="term-out" role="log" aria-live="polite"></div>
+    <form class="term-form" id="term-form"><span aria-hidden="true">$</span><label class="sr-only" for="term-in">Commande</label><input id="term-in" autocomplete="off" spellcheck="false" maxlength="200" placeholder="help"></form>
+  </section>
+
+  <main id="app">
+
+    <!-- ================= ACCUEIL ================= -->
+    <section class="screen intro" id="screen-intro">
+      <div class="intro-text">
+        <h1>Cette nuit, le musée a été piraté.</h1>
+        <p class="lead">À 23 h 30, un groupe qui se fait appeler OBLIVION a pris le contrôle des vitrines. Trois pièces de la collection sont verrouillées, et leurs archives seront effacées à minuit.</p>
+        <p>Vous êtes de garde au poste de sécurité. Entrez dans chaque salle, retournez contre OBLIVION les failles qu'il a laissées, et récupérez les trois mots qui forment la clé des archives.</p>
+        <p class="note">La galerie des archives garde les fondations du musée : trois réussites d'avant 2006 sans lesquelles aucune pièce de 2006 à 2046 n'existerait. Le Web porte Wikipédia, l'informatique de Turing porte l'IA, Apollo 11 porte Webb et Mars. Si elles s'effacent, toute la frise s'effondre.</p>
+        <div class="actions"><button class="btn btn-primary" id="start" type="button">Prendre son service</button><button class="btn" id="resume" type="button" hidden>Reprendre la mission</button></div>
+        <p class="rules">1000 points au départ. Un indice coûte 50 points, une erreur 20. Chaque minute restante à la fin rapporte 10 points.</p>
+      </div>
+
+      <figure class="incident" aria-label="Rapport d'incident imprimé par le poste de sécurité">
+        <div class="incident-paper">
+          <p class="incident-head">MUSÉE 2046<br>POSTE DE SÉCURITÉ 02<br>RAPPORT D'INCIDENT N° 0412</p>
+          <dl>
+            <dt>23:30:00</dt><dd>Connexion non autorisée</dd>
+            <dt>23:30:02</dt><dd>Signature : OBLIVION</dd>
+            <dt>23:30:05</dt><dd>Vitrine salle 1 verrouillée</dd>
+            <dt>23:30:05</dt><dd>Vitrine salle 2 verrouillée</dd>
+            <dt>23:30:06</dt><dd>Vitrine salle 3 verrouillée</dd>
+            <dt>23:30:07</dt><dd>Effacement programmé : 00:00</dd>
+          </dl>
+          <p class="incident-foot">Intervention requise</p>
+          <span class="stamp" aria-hidden="true">OBLIVION</span>
+        </div>
+      </figure>
+
+      <section class="board" aria-labelledby="board-title-intro">
+        <h2 id="board-title-intro">Registre des gardiens</h2>
+        <p class="board-sub">Les meilleures missions de la nuit.</p>
+        <ol class="board-list" data-board></ol>
+      </section>
+    </section>
+
+    <!-- ================= PLAN ================= -->
+    <section class="screen hub" id="screen-hub" hidden>
+      <div class="hub-head">
+        <h2>Plan du rez-de-chaussée</h2>
+        <p>Choisissez une salle. Elles s'ouvrent dans l'ordre de votre ronde.</p>
+      </div>
+      <div class="plan-wrap">
+        <svg class="plan" viewBox="0 0 800 480" role="group" aria-label="Plan du musée">
+          <defs>
+            <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" class="hatch-bg"/><line x1="0" y1="0" x2="0" y2="10" class="hatch-line"/></pattern>
+          </defs>
+          <rect class="hall" x="320" y="240" width="300" height="220"/>
+          <text class="hall-label" x="470" y="350" text-anchor="middle">Hall d'entrée</text>
+
+          <g class="plan-room" data-room="2" tabindex="0" role="button" aria-label="Salle 2, Enigma">
+            <rect x="20" y="20" width="300" height="220"/>
+            <text class="r-num" x="44" y="88">2</text>
+            <text class="r-title" x="44" y="122">Enigma</text>
+            <text class="r-year" x="44" y="146">1939–1945</text>
+            <text class="r-state" x="44" y="214"></text>
+            <rect class="plinth" x="230" y="160" width="46" height="46"/>
+          </g>
+          <g class="plan-room" data-room="3" tabindex="0" role="button" aria-label="Salle 3, Apollo 11">
+            <rect x="320" y="20" width="300" height="220"/>
+            <text class="r-num" x="344" y="88">3</text>
+            <text class="r-title" x="344" y="122">Apollo 11</text>
+            <text class="r-year" x="344" y="146">1969</text>
+            <text class="r-state" x="344" y="214"></text>
+            <circle class="plinth" cx="553" cy="183" r="25"/>
+          </g>
+          <g class="plan-room" data-room="1" tabindex="0" role="button" aria-label="Salle 1, le Web">
+            <rect x="20" y="240" width="300" height="220"/>
+            <text class="r-num" x="44" y="308">1</text>
+            <text class="r-title" x="44" y="342">Le Web</text>
+            <text class="r-year" x="44" y="366">1989</text>
+            <text class="r-state" x="44" y="434"></text>
+            <rect class="plinth" x="230" y="380" width="46" height="46"/>
+          </g>
+          <g class="plan-room" data-room="final" tabindex="0" role="button" aria-label="Salle des archives">
+            <rect x="620" y="20" width="160" height="440"/>
+            <text class="r-num" x="640" y="88">A</text>
+            <text class="r-title" x="640" y="122">Archives</text>
+            <text class="r-year" x="640" y="146">Coffre</text>
+            <text class="r-state" x="640" y="434"></text>
+          </g>
+
+          <!-- murs extérieurs, puis portes découpées dans les murs -->
+          <rect class="outer" x="20" y="20" width="760" height="440"/>
+          <rect class="door" x="314" y="320" width="12" height="54"/>
+          <rect class="door" x="140" y="234" width="54" height="12"/>
+          <rect class="door" x="314" y="100" width="12" height="54"/>
+          <rect class="door" x="614" y="100" width="12" height="54"/>
+          <rect class="door" x="440" y="454" width="60" height="12"/>
+          <text class="entry" x="470" y="478" text-anchor="middle">Entrée</text>
+
+          <g class="you" id="you" aria-hidden="true"><circle r="9"/><text x="14" y="5">Vous</text></g>
+        </svg>
+      </div>
+      <div class="inventory">
+        <h3>Fragments de la clé</h3>
+        <ul id="inventory"></ul>
+      </div>
+    </section>
+
+    <!-- ================= SALLE 1 : LE WEB ================= -->
+    <section class="screen room" id="screen-1" hidden>
+      <button class="back" type="button">Retour au plan</button>
+      <h2>Salle 1. Le Web</h2>
+      <div class="room-grid">
+        <div class="wall">
+          <figure class="art">
+            <svg viewBox="0 0 240 200" role="img" aria-label="Le premier serveur web, un ordinateur NeXT">
+              <rect x="40" y="20" width="160" height="120" rx="4" fill="#1b1b1b"/>
+              <rect x="52" y="32" width="136" height="94" fill="#f4f4f0"/>
+              <text x="60" y="54" fill="#111" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700">WorldWideWeb</text>
+              <text x="60" y="70" fill="#555" font-family="Helvetica, Arial, sans-serif" font-size="8">info.cern.ch</text>
+              <rect x="58" y="82" width="86" height="14" fill="#e5231b"/>
+              <text x="62" y="92" fill="#fff" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" class="blink">ACCÈS REFUSÉ</text>
+              <text x="60" y="114" fill="#111" font-family="Menlo, monospace" font-size="8" id="svg-role">role: ?</text>
+              <rect x="108" y="140" width="24" height="18" fill="#1b1b1b"/>
+              <rect x="72" y="158" width="96" height="8" fill="#1b1b1b"/>
+              <rect x="30" y="176" width="180" height="12" fill="#1b1b1b"/>
+            </svg>
+          </figure>
+          <div class="cartel">
+            <p class="cartel-title">Serveur NeXTcube, CERN</p>
+            <p>Genève, 1989. Inv. 1989.001</p>
+            <p>Le premier serveur web. Une étiquette collée dessus dit : « This machine is a server. DO NOT POWER IT DOWN!! »</p>
+          </div>
+        </div>
+        <div class="puzzle">
+          <p>OBLIVION a verrouillé la vitrine. Le système d'accès décide qui peut l'ouvrir. Reste à savoir où il va chercher votre rôle.</p>
+          <!-- OBLIVION-DEBUG : la vitrine lit le rôle du visiteur dans un cookie (museum_role). Rôle requis : curator. TODO : corriger avant 2046 -->
+          <div class="vitrine" id="vitrine" data-state="locked">
+            <p class="vitrine-glass">Verrouillée</p>
+            <p class="vitrine-msg" id="vitrine-msg" aria-live="polite">La vitrine attend une autorisation.</p>
+            <button class="btn" id="vitrine-open" type="button">Tenter d'ouvrir la vitrine</button>
+          </div>
+          <details class="hint" data-room="1" data-n="0"><summary>Indice 1 <span class="cost">50 points</span></summary><p class="hint-text">Chargement…</p></details>
+          <details class="hint" data-room="1" data-n="1"><summary>Indice 2 <span class="cost">50 points</span></summary><p class="hint-text">Chargement…</p></details>
+          <form class="answer" data-room="1">
+            <label for="a1">Le mot gravé sur le socle</label>
+            <div class="answer-row"><input id="a1" name="answer" autocomplete="off" spellcheck="false" required maxlength="64"><button class="btn btn-primary" type="submit">Valider</button></div>
+            <p class="feedback" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+      <aside class="lesson" hidden>
+        <h3>La faille que vous venez d'utiliser</h3>
+        <p>Le serveur faisait confiance à un cookie que n'importe quel visiteur peut modifier (CWE-602, contrôle d'accès côté client). Dans une vraie application, les droits se vérifient côté serveur, à partir d'une session signée, jamais d'une valeur envoyée par le navigateur.</p>
+      </aside>
+    </section>
+
+    <!-- ================= SALLE 2 : ENIGMA ================= -->
+    <section class="screen room" id="screen-2" hidden>
+      <button class="back" type="button">Retour au plan</button>
+      <h2>Salle 2. Enigma</h2>
+      <div class="room-grid">
+        <div class="wall">
+          <figure class="art">
+            <svg viewBox="0 0 240 200" role="img" aria-label="Une machine Enigma">
+              <rect x="20" y="40" width="200" height="140" rx="6" fill="#3a2a1d"/>
+              <rect x="32" y="52" width="176" height="40" rx="2" fill="#1b1b1b"/>
+              <g class="rotor"><circle cx="80" cy="72" r="14" fill="#d9cfb8"/><text x="75" y="77" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#1b1b1b">T</text></g>
+              <g class="rotor"><circle cx="120" cy="72" r="14" fill="#d9cfb8"/><text x="115" y="77" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#1b1b1b">?</text></g>
+              <g class="rotor"><circle cx="160" cy="72" r="14" fill="#d9cfb8"/><text x="155" y="77" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#1b1b1b">?</text></g>
+              <g fill="#1b1b1b" stroke="#d9cfb8" stroke-width="1.5">
+                <circle cx="50" cy="115" r="8"/><circle cx="74" cy="115" r="8"/><circle cx="98" cy="115" r="8"/><circle cx="122" cy="115" r="8"/><circle cx="146" cy="115" r="8"/><circle cx="170" cy="115" r="8"/><circle cx="194" cy="115" r="8"/>
+                <circle cx="62" cy="140" r="8"/><circle cx="86" cy="140" r="8"/><circle cx="110" cy="140" r="8"/><circle cx="134" cy="140" r="8"/><circle cx="158" cy="140" r="8"/><circle cx="182" cy="140" r="8"/>
+              </g>
+              <rect x="40" y="160" width="160" height="10" fill="#1b1b1b"/>
+            </svg>
+          </figure>
+          <div class="cartel">
+            <p class="cartel-title">Machine Enigma à trois rotors</p>
+            <p>Allemagne, vers 1939. Inv. 1939.014</p>
+            <p>Ses messages passaient pour indéchiffrables, jusqu'à ce qu'une équipe de cryptanalystes menée notamment par Alan Turing les casse.</p>
+          </div>
+        </div>
+        <div class="puzzle">
+          <p>À la place du cartel de la vitrine, OBLIVION a laissé cette transmission :</p>
+          <pre class="cipher" id="cipher">RVkgRENGS1ggTVYgQUJBT0NWVkcgSlggRlIgS05IVEhWIExIIElIWFYgVFIgTEtVWFVSVE0gWUpCIE9SWE5UUFlLUg==</pre>
+          <div class="machine">
+            <h3>Machine de déchiffrement du musée</h3>
+            <p class="machine-note">Chiffre de Vigenère. N'accepte que les lettres de A à Z.</p>
+            <label for="m-in">Message</label>
+            <textarea id="m-in" rows="3" spellcheck="false" placeholder="Collez un message en lettres A à Z"></textarea>
+            <label for="m-key">Clé</label>
+            <input id="m-key" autocomplete="off" spellcheck="false" maxlength="20">
+            <p class="m-out" id="m-out" aria-live="polite"></p>
+          </div>
+          <details class="hint" data-room="2" data-n="0"><summary>Indice 1 <span class="cost">50 points</span></summary><p class="hint-text">Chargement…</p></details>
+          <details class="hint" data-room="2" data-n="1"><summary>Indice 2 <span class="cost">50 points</span></summary><p class="hint-text">Chargement…</p></details>
+          <form class="answer" data-room="2">
+            <label for="a2">Le mot caché dans la transmission</label>
+            <div class="answer-row"><input id="a2" name="answer" autocomplete="off" spellcheck="false" required maxlength="64"><button class="btn btn-primary" type="submit">Valider</button></div>
+            <p class="feedback" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+      <aside class="lesson" hidden>
+        <h3>Ce que vous venez de casser</h3>
+        <p>Le Base64 n'est qu'un encodage : il se lit sans clé et ne protège rien. Le chiffre de Vigenère utilise bien une clé, mais une clé qu'on devine à partir du contexte le rend inutile. Aujourd'hui on chiffre avec AES ou ChaCha20 et des clés tirées au hasard.</p>
+      </aside>
+    </section>
+
+    <!-- ================= SALLE 3 : APOLLO 11 ================= -->
+    <section class="screen room" id="screen-3" hidden>
+      <button class="back" type="button">Retour au plan</button>
+      <h2>Salle 3. Apollo 11</h2>
+      <div class="room-grid">
+        <div class="wall">
+          <figure class="art art-photo">
+            <img src="assets/apollo11-archive.png" width="480" height="320" alt="Photo d'archive du module lunaire Eagle posé sur la Lune, rayée de bandes rouges par OBLIVION">
+          </figure>
+          <div class="cartel">
+            <p class="cartel-title">Le module lunaire Eagle sur la Lune</p>
+            <p>20 juillet 1969. Tirage numérique. Inv. 1969.007</p>
+            <p>Seule image restante de la vitrine, abîmée par OBLIVION. <a href="assets/apollo11-archive.png" download>Télécharger le fichier</a></p>
+          </div>
+        </div>
+        <div class="puzzle">
+          <p>Le texte de la vitrine a été caviardé :</p>
+          <blockquote class="plaque">« 20 juillet 1969. Le module lunaire Eagle se pose. Neil Armstrong annonce : <em>Houston, <span class="redact" aria-label="mot effacé">xxxxxxxxxxx</span> Base here. The Eagle has landed.</em> »</blockquote>
+          <p>OBLIVION a effacé le nom du lieu partout. Presque partout : un fichier image transporte souvent plus que ses pixels.</p>
+          <details class="hint" data-room="3" data-n="0"><summary>Indice 1 <span class="cost">50 points</span></summary><p class="hint-text">Chargement…</p></details>
+          <details class="hint" data-room="3" data-n="1"><summary>Indice 2 <span class="cost">50 points</span></summary><p class="hint-text">Chargement…</p></details>
+          <form class="answer" data-room="3">
+            <label for="a3">Le nom du lieu d'alunissage</label>
+            <div class="answer-row"><input id="a3" name="answer" autocomplete="off" spellcheck="false" required maxlength="64"><button class="btn btn-primary" type="submit">Valider</button></div>
+            <p class="feedback" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+      <aside class="lesson" hidden>
+        <h3>Ce que le fichier a trahi</h3>
+        <p>Photos, PDF et documents bureautiques embarquent un auteur, un logiciel, des dates, parfois une position GPS. Les enquêteurs s'en servent, les attaquants aussi. Avant de publier un fichier, on le nettoie (<code>exiftool -all= fichier</code>).</p>
+      </aside>
+    </section>
+
+    <!-- ================= ARCHIVES ================= -->
+    <section class="screen room" id="screen-final" hidden>
+      <button class="back" type="button">Retour au plan</button>
+      <h2>Salle des archives</h2>
+      <div class="room-grid">
+        <div class="vault">
+          <p class="vault-label">Coffre des archives</p>
+          <ul class="frag-list" id="final-frags"></ul>
+          <p class="riddle">L'Histoire ne se restaure que dans l'ordre où elle s'est écrite.</p>
+        </div>
+        <div class="puzzle">
+          <p>Le coffre attend la clé maîtresse : vos trois mots, séparés par des tirets.</p>
+          <details class="hint" data-room="final" data-n="0"><summary>Indice <span class="cost">50 points</span></summary><p class="hint-text">Chargement…</p></details>
+          <form class="answer" data-room="final">
+            <label for="a4">Clé maîtresse</label>
+            <div class="answer-row"><input id="a4" name="answer" autocomplete="off" spellcheck="false" required maxlength="64" placeholder="MOT-MOT-MOT"><button class="btn btn-primary" type="submit">Ouvrir le coffre</button></div>
+            <p class="feedback" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FIN ================= -->
+    <section class="screen win" id="screen-win" hidden>
+      <div class="win-text">
+        <h1>Les archives sont sauvées.</h1>
+        <p class="lead">Le Web, Enigma et Apollo 11 ont retrouvé leurs vitrines. OBLIVION a perdu la main sur le musée.</p>
+        <div class="ticket" aria-label="Billet de fin de mission">
+          <div class="ticket-main">
+            <p class="ticket-kicker">Musée 2046, ronde de nuit</p>
+            <p class="rank" id="win-rank">Gardien</p>
+            <p class="ticket-score"><strong id="win-score">0</strong> points</p>
+            <ul class="badges" id="win-badges" aria-label="Distinctions"></ul>
+          </div>
+          <dl class="ticket-stub">
+            <dt>Durée</dt><dd id="win-time">0 min</dd>
+            <dt>Indices</dt><dd id="win-hints">0</dd>
+            <dt>Erreurs</dt><dd id="win-errors">0</dd>
+          </dl>
+        </div>
+        <form class="board-form" id="board-form">
+          <label for="board-name">Signer le registre des gardiens</label>
+          <div class="answer-row"><input id="board-name" maxlength="20" autocomplete="nickname" placeholder="Votre pseudo" required><button class="btn btn-primary" type="submit">Signer</button></div>
+          <p class="feedback" aria-live="polite"></p>
+        </form>
+        <div class="actions"><a class="btn" href="/">Retour aux collections</a><button class="btn" id="replay" type="button">Nouvelle ronde</button></div>
+      </div>
+      <section class="board" aria-labelledby="board-title-win">
+        <h2 id="board-title-win">Registre des gardiens</h2>
+        <p class="board-sub">Les meilleures missions de la nuit.</p>
+        <ol class="board-list" data-board></ol>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-foot">Musée 2046. Nuit de l'Info 2026, défi Cyber Escape Challenge. Les failles de ce jeu sont simulées et n'existent que dans le jeu.</footer>
+</body>
+</html>

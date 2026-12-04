@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: musee-2046-cyber-escape
+    runtime: node
+    plan: free
+    buildCommand: "npm test"
+    startCommand: "node server.js"
+    healthCheckPath: /cyber-escape/
+    envVars:
+      - key: ESCAPE_SECRET
+        generateValue: true
